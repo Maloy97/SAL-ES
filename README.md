@@ -1,58 +1,9 @@
-# PlanejaSalão
+# Diretoria de Esportes | Clube Araxá
 
-Aplicação web estática para criar propostas de montagem do salão do clube, calcular áreas e gerar padrões de mesas e cadeiras.
+Protótipo para validar a agenda de aulas, a ocupação dos espaços, os cadastros e matrículas, a frequência, a portaria, os lançamentos financeiros, os atendimentos sociais e a vigência dos contratos.
 
-## Novidades da versão 1.2
+Para testar, sirva a raiz em HTTP local com `python3 -m http.server 8000` e abra `http://localhost:8000`. O projeto estático usa a configuração Vercel existente.
 
-- Mesas podem ser clicadas e arrastadas diretamente na planta.
-- As cadeiras acompanham a mesa automaticamente durante o movimento.
-- Validação manual impede posicionar mesas fora do salão, sobre o palco, cozinha, áreas livres ou outras mesas.
-- Cada um dos quatro padrões guarda sua própria montagem manual.
-- Botão **Refazer padrão automático** restaura apenas a distribuição das mesas do padrão atual.
-- Ferramenta de texto com conteúdo, cor, escala, rotação e posição X/Y.
-- Textos também podem ser arrastados diretamente na planta.
-- Montagens manuais e textos são salvos no navegador e incluídos no arquivo JSON do projeto.
-- Exportação PNG e impressão/PDF incluem a montagem final e os textos, sem marcas de seleção do editor.
+Os registros são locais ao navegador. Use somente dados fictícios durante a avaliação. Para uso pela equipe em vários computadores, é necessário integrar autenticação e armazenamento compartilhado.
 
-## Medidas configuradas
-
-- Salão retangular: 24 m × 22,60 m.
-- Largura livre até a cozinha: 22 m.
-- Cozinha: largura calculada pela diferença entre a largura total e a largura livre.
-- Palco: 4,50 m × 9,40 m.
-
-Todas as medidas podem ser alteradas na barra lateral.
-
-## Como usar
-
-1. Abra `index.html` no navegador ou publique a pasta na Vercel.
-2. Informe os dados do evento, medidas, quantidades e dimensões das mesas.
-3. Escolha um dos quatro padrões automáticos.
-4. Arraste uma mesa pela área central. Todas as cadeiras se movem junto.
-5. Use **Adicionar texto** para criar legendas, nomes de setores, buffet, recepção ou observações.
-6. Selecione o texto na planta e altere conteúdo, cor, escala, rotação ou coordenadas.
-7. Exporte a planta em PNG ou use **Gerar apresentação PDF**.
-8. Use **Salvar projeto** para baixar um JSON que preserva também o layout manual.
-
-## Publicação na Vercel
-
-O projeto não possui dependências e não exige etapa de compilação.
-
-- Crie um repositório no GitHub.
-- Envie os arquivos desta pasta para a raiz do repositório.
-- Na Vercel, clique em **Add New Project** e importe o repositório.
-- Não preencha comando de build.
-- Publique o projeto.
-
-## Estrutura
-
-- `index.html`: interface.
-- `styles.css`: visual e estados do editor.
-- `app.js`: cálculos, geração dos padrões, arraste, textos, persistência e exportação.
-- `vercel.json`: configuração de publicação estática.
-- `referencia-salao.png`: desenho de referência.
-- `preview-layout.png`: imagem de apresentação do projeto.
-
-## Observação técnica
-
-A planta é uma estimativa de planejamento. Antes da montagem real, confira portas, saídas de emergência, extintores, rotas acessíveis, capacidade autorizada e exigências do AVCB.
+Cadastre uma turma e um aluno e faça a matrícula antes de registrar presença ou entrada. O protótipo usa o horário integral da aula para validar a entrada dos não sócios. A equipe deve confirmar a janela de acesso, o fluxo financeiro e os critérios de atendimento social antes do uso operacional.
