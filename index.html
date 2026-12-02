@@ -1,122 +1,303 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#172033" />
-  <meta name="description" content="Planejador profissional de mesas e cadeiras para eventos." />
-  <title>PlanejaSalão — Layouts de Eventos</title>
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diretoria de Esportes | Clube Araxá</title>
+<style>
+* { box-sizing: border-box; }
+:root { font-family: system-ui, sans-serif; color: #182b27; background: #f4f6f3; }
+body { margin: 0; display: grid; grid-template-columns: 232px minmax(0,1fr); min-height: 100dvh; }
+aside { background: #11372d; color: white; padding: 26px 16px; }
+.brand { display: grid; padding: 0 12px 26px; gap: 4px; }
+.brand strong { font-size: 1.4rem; }
+.brand span { color: #c4ddd3; font-size: .9rem; }
+nav { display: grid; gap: 4px; }
+nav button { text-align: left; color: inherit; background: transparent; border-color: transparent; }
+nav button[aria-current="page"], nav button:hover { background: #255646; }
+main { width: 100%; max-width: 1280px; padding: 38px clamp(16px,4vw,48px); }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+h1,h2 { margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.75rem,4vw,2.6rem); }
+header p { color: #50645e; margin: 8px 0 0; }
+button,input,select { font: inherit; border: 1px solid #c1cec7; border-radius: 8px; padding: 9px 12px; color: inherit; background: white; }
+button { cursor: pointer; font-weight: 600; }
+.primary { background: #175840; color: white; border-color: #175840; }
+:focus-visible { outline: 3px solid #338669; outline-offset: 2px; }
+.notice { background: #e5ece7; border-radius: 8px; padding: 12px 16px; margin: 24px 0; }
+#filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+#records { overflow: auto; border: 1px solid #d3ddd6; border-radius: 12px; background: white; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th,td { padding: 12px 16px; border-bottom: 1px solid #e4ebe6; }
+th { background: #eaf1ec; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.empty { padding: 24px; text-align: center; color: #50645e; }
+dialog { border: 0; border-radius: 14px; width: min(520px,calc(100% - 24px)); padding: 24px; }
+dialog::backdrop { background: #102d24a8; }
+#fields { display: grid; gap: 12px; margin-top: 18px; }
+label { display: grid; gap: 4px; font-weight: 600; }
+#error { color: #a02525; }
+@media (max-width: 720px) {
+  body { display: block; }
+  nav { display: flex; flex-wrap: wrap; }
+  aside { padding: 16px; }
+  .brand { padding: 0 0 10px; }
+  main { padding-top: 24px; }
+}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">PS</div>
-        <div><strong>PlanejaSalão</strong><span>Layouts profissionais para eventos</span></div>
-      </div>
-      <div class="top-actions">
-        <button class="button button-muted" id="save-project">Salvar projeto</button>
-        <label class="button button-muted file-button">Abrir projeto<input id="open-project" type="file" accept="application/json" /></label>
-        <button class="button button-muted" id="reset-project">Restaurar</button>
-        <button class="button button-primary" id="print-top">Imprimir / PDF</button>
-      </div>
-    </header>
+<aside>
+  <div class="brand"><strong>Clube Araxá</strong><span>Diretoria de Esportes</span></div>
+  <nav aria-label="Áreas do sistema" id="nav"></nav>
+</aside>
+<main>
+  <header><div><h1 id="title"></h1><p id="description"></p></div><button id="add" class="primary">Adicionar</button></header>
+  <p class="notice">Versão de teste. Os registros ficam neste navegador. Use dados fictícios.</p>
+  <section id="filters" aria-label="Filtros"></section>
+  <section id="records" aria-label="Registros"></section>
+  <p id="status" role="status"></p>
+</main>
+<dialog id="editor">
+  <form id="form">
+    <header><h2 id="form-title"></h2><button type="button" id="close" aria-label="Fechar">×</button></header>
+    <div id="fields"></div>
+    <p id="error" role="alert"></p>
+    <footer><button type="button" id="cancel">Cancelar</button><button class="primary">Salvar</button></footer>
+  </form>
+</dialog>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const days = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const modalities = ['Pilates','Natação','Hidroginástica','Beach tennis','Tênis de mesa','Vôlei masculino','Vôlei feminino','Peteca','Futsal masculino','Futsal feminino'];
+const field = (key, label, type = 'text') => ({ key, label, type });
+const choice = (key, label, options) => ({ key, label, options });
+const ref = (key, label, source) => ({ key, label, source });
+const student = ref('student','Aluno','students');
+const group = ref('group','Turma','groups');
+const date = field('date','Data','date');
+const from = field('from','Início','time');
+const to = field('to','Fim','time');
+const sections = {
+  groups: ['Agenda de aulas','Cadastre turmas e consulte a ocupação semanal dos espaços.',[
+    field('name','Turma'), choice('modality','Modalidade',modalities), field('teacher','Professor'),
+    field('space','Espaço'), choice('day','Dia da semana',days), from, to,
+  ]],
+  students: ['Alunos','Cadastre alunos sócios e não sócios.',[
+    field('name','Nome'), choice('kind','Vínculo',['Sócio','Não sócio']),
+  ]],
+  enrollments: ['Matrículas','Vincule os alunos às suas turmas.',[student,group]],
+  attendance: ['Frequência','Registre presenças e faltas por turma e data.',[
+    group, student, date, choice('result','Situação',['Presente','Falta']),
+  ]],
+  access: ['Portaria','Consulte os horários autorizados de alunos não sócios e registre entradas.',[
+    student, group, date, field('time','Hora de entrada','time'),
+  ]],
+  finance: ['Financeiro','Acompanhe os lançamentos das atividades com cobrança.',[
+    field('name','Descrição'), group, date, field('amount','Valor em reais','number'), choice('result','Situação',['Pendente','Pago']),
+  ]],
+  social: ['Atendimentos sociais','Registre os atendimentos vinculados às turmas.',[
+    student, group, date, field('name','Descrição do atendimento'),
+  ]],
+  contracts: ['Contratos','Acompanhe as vigências dos contratos com professores ou parceiros.',[
+    field('name','Professor ou parceiro'), choice('modality','Modalidade',modalities),
+    field('start','Início da vigência','date'), field('end','Fim da vigência','date'),
+  ]],
+};
+const storageKey = 'clube-araxa-esportes-v1';
+let data = Object.fromEntries(Object.keys(sections).map((key) => [key, []]));
+let loadFailed = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved) data = { ...data, ...saved };
+} catch {
+  loadFailed = true;
+}
+let page = 'groups';
+let editingId;
+const normalized = (value) => value.toLocaleLowerCase('pt-BR');
 
-    <div class="workspace">
-      <aside class="sidebar">
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">01</span><div><h2>Dados da proposta</h2><p>Informações para a apresentação.</p></div></div>
-          <div class="form-grid">
-            <label class="field field-full"><span>Nome do salão</span><input data-key="venueName" type="text" /></label>
-            <label class="field field-full"><span>Cliente</span><input data-key="clientName" type="text" placeholder="Nome do cliente" /></label>
-            <label class="field field-full"><span>Evento</span><input data-key="eventName" type="text" /></label>
-            <label class="field field-full"><span>Data</span><input data-key="eventDate" type="date" /></label>
-          </div>
-        </section>
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">02</span><div><h2>Medidas do salão</h2><p>Formato retangular conforme a planta enviada.</p></div></div>
-          <div class="form-grid form-grid-2">
-            <label class="field"><span>Largura total</span><div class="input-with-suffix"><input data-key="roomWidth" type="number" min="1" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Largura livre até a cozinha</span><div class="input-with-suffix"><input data-key="clearWidth" type="number" min="0" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Comprimento</span><div class="input-with-suffix"><input data-key="roomDepth" type="number" min="1" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Folga das mesas</span><div class="input-with-suffix"><input data-key="clearance" type="number" min="0.2" step="0.05" /><small>m</small></div></label>
-          </div>
-        </section>
+function button(text, action) {
+  const node = element('button', text);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
 
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">03</span><div><h2>Áreas fixas</h2><p>Palco e cozinha ficam bloqueados.</p></div></div>
-          <div class="subsection-title">Palco</div>
-          <div class="form-grid form-grid-2">
-            <label class="field"><span>Largura</span><div class="input-with-suffix"><input data-key="stageWidth" type="number" min="0" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Comprimento</span><div class="input-with-suffix"><input data-key="stageDepth" type="number" min="0" step="0.1" /><small>m</small></div></label>
-          </div>
-          <label class="toggle-row"><input data-key="kitchenEnabled" type="checkbox" /><span><strong>Reservar cozinha</strong><small>A largura é calculada pela diferença entre 24 m e 22 m; a profundidade continua editável.</small></span></label>
-          <div class="form-grid form-grid-2" id="kitchen-fields">
-            <label class="field"><span>Largura calculada</span><div class="input-with-suffix"><input id="kitchen-width-calculated" type="number" readonly tabindex="-1" /><small>m</small></div></label>
-            <label class="field"><span>Profundidade da cozinha</span><div class="input-with-suffix"><input data-key="kitchenDepth" type="number" min="0" step="0.1" /><small>m</small></div></label>
-          </div>
-        </section>
+function caption(def, value) {
+  if (def.source) return data[def.source].find((row) => row.id === value)?.name ?? '—';
+  if (def.type === 'date') return value.split('-').reverse().join('/');
+  if (def.type === 'number') return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return value;
+}
 
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">04</span><div><h2>Mesas e cadeiras</h2><p>O sistema tenta acomodar tudo automaticamente.</p></div></div>
-          <div class="segmented">
-            <button data-shape="round">Mesas redondas</button>
-            <button data-shape="rect">Mesas retangulares</button>
-          </div>
-          <div class="form-grid form-grid-2">
-            <label class="field"><span>Quantidade de mesas</span><input data-key="tableCount" type="number" min="0" max="200" step="1" /></label>
-            <label class="field"><span>Quantidade de cadeiras</span><input data-key="chairCount" type="number" min="0" max="2000" step="1" /></label>
-            <label class="field"><span>Cadeiras por mesa</span><input data-key="chairsPerTable" type="number" min="1" max="20" step="1" /></label>
-            <label class="field" id="round-diameter-field"><span>Diâmetro da mesa</span><div class="input-with-suffix"><input data-key="roundDiameter" type="number" min="0.6" step="0.05" /><small>m</small></div></label>
-            <label class="field rect-only"><span>Largura da mesa</span><div class="input-with-suffix"><input data-key="rectWidth" type="number" min="0.5" step="0.05" /><small>m</small></div></label>
-            <label class="field rect-only"><span>Profundidade da mesa</span><div class="input-with-suffix"><input data-key="rectDepth" type="number" min="0.4" step="0.05" /><small>m</small></div></label>
-          </div>
-        </section>
+function renderFilters() {
+  const search = element('input');
+  search.type = 'search';
+  search.placeholder = page === 'access' ? 'Buscar aluno não sócio' : 'Buscar registros';
+  search.setAttribute('aria-label', search.placeholder);
+  search.addEventListener('input', renderRecords);
+  $('filters').replaceChildren(search);
+  if (page === 'groups') {
+    const spaces = [...new Set(data.groups.map((row) => row.space))].sort();
+    const select = element('select');
+    select.setAttribute('aria-label','Espaço esportivo');
+    select.append(new Option('Todos os espaços',''), ...spaces.map((space) => new Option(space,space)));
+    select.addEventListener('change', renderRecords);
+    $('filters').append(select);
+  }
+}
 
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">05</span><div><h2>Áreas especiais</h2><p>Usadas nos padrões alternativos.</p></div></div>
-          <div class="form-grid form-grid-2">
-            <label class="field"><span>Corredor central</span><div class="input-with-suffix"><input data-key="aisleWidth" type="number" min="0.8" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Largura da pista</span><div class="input-with-suffix"><input data-key="danceWidth" type="number" min="2" step="0.1" /><small>m</small></div></label>
-            <label class="field"><span>Comprimento da pista</span><div class="input-with-suffix"><input data-key="danceDepth" type="number" min="2" step="0.1" /><small>m</small></div></label>
-          </div>
-        </section>
+function renderRecords() {
+  const defs = sections[page][2];
+  const query = normalized($('filters').querySelector('input').value.trim());
+  const space = $('filters').querySelector('select')?.value;
+  const rows = data[page].filter((row) => (!space || row.space === space) &&
+    defs.some((def) => normalized(caption(def,row[def.key])).includes(query)));
+  if (page === 'groups') rows.sort((a,b) => days.indexOf(a.day) - days.indexOf(b.day) || a.from.localeCompare(b.from));
+  const records = $('records');
+  records.replaceChildren();
+  if (page === 'access') {
+    const matches = data.enrollments.flatMap((row) => {
+      const pupil = data.students.find((item) => item.id === row.student);
+      const lesson = data.groups.find((item) => item.id === row.group);
+      if (pupil?.kind !== 'Não sócio' || !lesson || !normalized(pupil.name).includes(query)) return [];
+      return [element('li', pupil.name + ' · ' + lesson.name + ' · ' + lesson.day + ', ' + lesson.from + '–' + lesson.to)];
+    });
+    const heading = element('p','Horários autorizados');
+    heading.className = 'empty';
+    records.append(heading);
+    if (matches.length) {
+      const list = element('ul');
+      list.append(...matches);
+      records.append(list);
+    } else {
+      heading.textContent = 'Nenhum horário autorizado encontrado.';
+    }
+  }
+  if (!rows.length) {
+    const empty = element('p','Nenhum registro encontrado.');
+    empty.className = 'empty';
+    records.append(empty);
+    return;
+  }
+  const table = element('table');
+  const head = table.createTHead().insertRow();
+  for (const label of [...defs.map((def) => def.label),'Ações']) {
+    const cell = element('th',label);
+    cell.scope = 'col';
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const line = body.insertRow();
+    for (const def of defs) line.insertCell().textContent = caption(def,row[def.key]);
+    line.insertCell().append(button('Editar',() => openEditor(row)));
+  }
+  records.append(table);
+}
 
-        <section class="panel-section">
-          <div class="section-heading"><span class="step">06</span><div><h2>Editor manual</h2><p>Arraste mesas completas e adicione textos à planta.</p></div></div>
+function showPage(key) {
+  page = key;
+  const [title, description] = sections[page];
+  $('title').textContent = title;
+  $('description').textContent = description;
+  $('status').textContent = loadFailed ? 'Não foi possível carregar os registros deste navegador.' : '';
+  $('nav').replaceChildren(...Object.entries(sections).map(([key,[label]]) => {
+    const link = button(label,() => showPage(key));
+    if (key === page) link.setAttribute('aria-current','page');
+    return link;
+  }));
+  renderFilters();
+  renderRecords();
+}
 
-          <button class="button button-sidebar button-primary" id="add-text" type="button">+ Adicionar texto</button>
-          <div class="editor-help">Clique em uma mesa e arraste: as cadeiras acompanham automaticamente. O programa impede posições fora do salão ou sobre áreas bloqueadas.</div>
+function openEditor(row) {
+  editingId = row?.id;
+  $('form-title').textContent = row ? 'Editar registro' : 'Adicionar registro';
+  $('error').textContent = '';
+  $('fields').replaceChildren();
+  for (const def of sections[page][2]) {
+    const label = element('label',def.label);
+    const input = element(def.options || def.source ? 'select' : 'input');
+    input.name = def.key;
+    input.required = true;
+    if (def.options || def.source) {
+      input.add(new Option('Selecione',''));
+      const options = def.source ? data[def.source] : def.options.map((value) => ({ id: value, name: value }));
+      for (const option of options) input.add(new Option(option.name,option.id));
+    } else {
+      input.type = def.type;
+      if (def.type === 'number') {
+        input.min = '0';
+        input.step = '0.01';
+      }
+    }
+    if (row) input.value = row[def.key];
+    label.append(input);
+    $('fields').append(label);
+  }
+  $('editor').showModal();
+}
 
-          <div class="text-editor" id="text-editor">
-            <div class="subsection-title">Texto selecionado</div>
-            <label class="field field-full"><span>Conteúdo</span><textarea id="text-content" rows="3" placeholder="Selecione ou adicione um texto"></textarea></label>
-            <div class="form-grid form-grid-2">
-              <label class="field"><span>Cor</span><input id="text-color" class="color-input" type="color" value="#176b5b" /></label>
-              <label class="field"><span>Escala</span><input id="text-scale" type="number" min="0.4" max="4" step="0.1" /></label>
-              <label class="field"><span>Rotação</span><div class="input-with-suffix"><input id="text-rotation" type="number" min="-180" max="180" step="1" /><small>°</small></div></label>
-              <label class="field"><span>Posição X</span><div class="input-with-suffix"><input id="text-x" type="number" min="0" step="0.1" /><small>m</small></div></label>
-              <label class="field"><span>Posição Y</span><div class="input-with-suffix"><input id="text-y" type="number" min="0" step="0.1" /><small>m</small></div></label>
-            </div>
-            <div class="color-swatches" aria-label="Cores rápidas">
-              <button type="button" data-text-color="#172033" style="--swatch:#172033" aria-label="Preto"></button>
-              <button type="button" data-text-color="#176b5b" style="--swatch:#176b5b" aria-label="Verde"></button>
-              <button type="button" data-text-color="#b42318" style="--swatch:#b42318" aria-label="Vermelho"></button>
-              <button type="button" data-text-color="#175cd3" style="--swatch:#175cd3" aria-label="Azul"></button>
-              <button type="button" data-text-color="#8a5a00" style="--swatch:#8a5a00" aria-label="Dourado"></button>
-            </div>
-            <button class="button button-sidebar button-danger" id="delete-text" type="button">Excluir texto</button>
-          </div>
+function validate(row) {
+  if (Object.values(row).some((value) => value === '')) return 'Preencha todos os campos.';
+  const duplicate = (...keys) => data[page].some((item) => item.id !== row.id && keys.every((key) => item[key] === row[key]));
+  if (page === 'groups') {
+    if (row.from >= row.to) return 'O fim da aula precisa ser após o início.';
+    const clash = data.groups.some((item) => item.id !== row.id && item.day === row.day &&
+      normalized(item.space) === normalized(row.space) && row.from < item.to && item.from < row.to);
+    if (clash) return 'Esse espaço já está ocupado em parte desse horário.';
+  }
+  if (page === 'enrollments' && duplicate('student','group')) return 'Esse aluno já está matriculado na turma.';
+  if (page === 'attendance' || page === 'access') {
+    if (!data.enrollments.some((item) => item.student === row.student && item.group === row.group)) {
+      return 'Matricule o aluno nessa turma antes de registrar.';
+    }
+    const lesson = data.groups.find((item) => item.id === row.group);
+    if (days[new Date(row.date + 'T12:00:00').getDay()] !== lesson.day) return 'Nessa data, a turma não tem aula prevista.';
+    if (page === 'attendance' && duplicate('student','group','date')) return 'Já existe uma chamada para esse aluno nesta data.';
+    if (page === 'access') {
+      const pupil = data.students.find((item) => item.id === row.student);
+      if (pupil.kind !== 'Não sócio') return 'Este controle registra apenas a entrada de não sócios.';
+      if (row.time < lesson.from || row.time > lesson.to) return 'Horário fora da aula cadastrada para o aluno.';
+    }
+  }
+  if (page === 'contracts' && row.start > row.end) return 'A vigência termina antes da data de início.';
+  return '';
+}
 
-          <button class="button button-sidebar button-muted-light" id="reset-manual-layout" type="button">Refazer padrão automático</button>
-        </section>
-      </aside>
-
-      <main class="content" id="main-content"></main>
-    </div>
-  </div>
-  <script src="app.js"></script>
+$('form').addEventListener('submit',(event) => {
+  event.preventDefault();
+  const fields = Object.fromEntries([...new FormData(event.currentTarget)].map(([key,value]) => [key,value.trim()]));
+  const row = { ...fields, id: editingId ?? crypto.randomUUID() };
+  const problem = validate(row);
+  if (problem) {
+    $('error').textContent = problem;
+    return;
+  }
+  const rows = editingId ? data[page].map((item) => item.id === editingId ? row : item) : [...data[page],row];
+  const next = { ...data, [page]: rows };
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(next));
+  } catch {
+    $('error').textContent = 'Não foi possível salvar no navegador.';
+    return;
+  }
+  data = next;
+  $('editor').close();
+  showPage(page);
+  $('status').textContent = 'Registro salvo.';
+});
+$('add').addEventListener('click',() => openEditor());
+for (const id of ['cancel','close']) $(id).addEventListener('click',() => $('editor').close());
+showPage(page);
+</script>
 </body>
 </html>
